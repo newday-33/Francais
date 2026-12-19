@@ -34,8 +34,8 @@ const LESSON = {
   /* ---------- 1. 기본 어휘 ---------- */
   vocab: [
     { emoji: "👋", fr: "Bonjour", ko: "안녕하세요", pr: "봉주르" },
-    { emoji: "😊", fr: "Comment ça va ?", ko: "어떻게 지내?", pr: "꼬망 싸 바?" },
-    { emoji: "🙌", fr: "Moi aussi", ko: "나도 그래", pr: "무아 오씨" },
+    { emoji: "😊", fr: "Très bien, merci", ko: "아주 잘 지내, 고마워", pr: "트레 비앙, 메르씨" },
+    { emoji: "👉", fr: "Et toi ?", ko: "너는?", pr: "에 뚜아?" },
     { emoji: "🏷️", fr: "Je m'appelle…", ko: "내 이름은 …야", pr: "쥬 마뺄" },
     { emoji: "🎂", fr: "J'ai … ans", ko: "나는 …살이야", pr: "졔 … 앙" },
     { emoji: "🇰🇷", fr: "{nat}", ko: "한국 사람", pr: "{natPr}" },
@@ -46,10 +46,10 @@ const LESSON = {
 
   /* ---------- 2. 기본 문장 (학생이 말할 문장) ---------- */
   sentences: [
-    { fr: "Comment ça va ?", ko: "어떻게 지내?", pr: "꼬망 싸 바?" },
-    { fr: "Moi aussi. Comment tu t'appelles ?", ko: "나도 그래. 너는 이름이 뭐야?", pr: "무아 오씨. 꼬망 뛰 따뺄?" },
-    { fr: "Je m'appelle {name}. Tu as quel âge ?", ko: "내 이름은 {name}(이)야. 너는 몇 살이야?", pr: "쥬 마뺄 {name}. 뛰 아 깰 아쥬?" },
-    { fr: "J'ai {age}.", ko: "나는 {ageKo}살이야.", pr: "졔 {agePr}." },
+    { fr: "Bonjour !", ko: "안녕!", pr: "봉주르!" },
+    { fr: "Très bien, merci. Et toi ?", ko: "아주 잘 지내, 고마워. 너는?", pr: "트레 비앙, 메르씨. 에 뚜아?" },
+    { fr: "Je m'appelle {name}.", ko: "내 이름은 {name}(이)야.", pr: "쥬 마뺄 {name}." },
+    { fr: "J'ai {age}. Et toi ?", ko: "나는 {ageKo}살이야. 너는?", pr: "졔 {agePr}. 에 뚜아?" },
     { fr: "Je suis {nat}.", ko: "나는 한국 사람이야.", pr: "쥬 쒸 {natPr}." },
     { fr: "{ench} !", ko: "만나서 반가워!", pr: "앙샹떼!" },
     { fr: "Bonne journée ! Au revoir !", ko: "좋은 하루 보내! 잘 가!", pr: "본 쥬르네! 오 르부아!" },
@@ -58,14 +58,14 @@ const LESSON = {
   /* ---------- 3. 역할 대화 (A 선생님 · B 학생) ---------- */
   dialogue: [
     { who: "A", fr: "Bonjour !", ko: "안녕!", pr: "봉주르!" },
-    { who: "B", fr: "Comment ça va ?", ko: "어떻게 지내?", pr: "꼬망 싸 바?" },
-    { who: "A", fr: "Très bien, merci. Et toi ?", ko: "아주 잘 지내, 고마워. 너는?", pr: "트레 비앙, 메르씨. 에 뚜아?" },
-    { who: "B", fr: "Moi aussi. Comment tu t'appelles ?", ko: "나도 그래. 너는 이름이 뭐야?", pr: "무아 오씨. 꼬망 뛰 따뺄?" },
-    { who: "A", fr: "Je m'appelle {tname}.", ko: "내 이름은 {tname}(이)야.", pr: "쥬 마뺄 {tname}." },
-    { who: "B", fr: "Je m'appelle {name}. Tu as quel âge ?", ko: "내 이름은 {name}(이)야. 너는 몇 살이야?", pr: "쥬 마뺄 {name}. 뛰 아 깰 아쥬?" },
-    { who: "A", fr: "J'ai ___ ans. Et toi ?", ko: "나는 ___살이야. 너는?", pr: "졔 ___ 앙. 에 뚜아?" },
-    { who: "B", fr: "J'ai {age}.", ko: "나는 {ageKo}살이야.", pr: "졔 {agePr}." },
-    { who: "A", fr: "Tu es d'où ?", ko: "너는 어디에서 왔어?", pr: "뛰 에 두?" },
+    { who: "B", fr: "Bonjour !", ko: "안녕!", pr: "봉주르!" },
+    { who: "A", fr: "Comment ça va ?", ko: "어떻게 지내?", pr: "꼬망 싸 바?" },
+    { who: "B", fr: "Très bien, merci. Et toi ?", ko: "아주 잘 지내, 고마워. 너는?", pr: "트레 비앙, 메르씨. 에 뚜아?" },
+    { who: "A", fr: "Moi aussi. Comment tu t'appelles ?", ko: "나도 잘 지내. 너는 이름이 뭐야?", pr: "무아 오씨. 꼬망 뛰 따뺄?" },
+    { who: "B", fr: "Je m'appelle {name}.", ko: "내 이름은 {name}(이)야.", pr: "쥬 마뺄 {name}." },
+    { who: "A", fr: "Je m'appelle {tname}. Tu as quel âge ?", ko: "내 이름은 {tname}(이)야. 너는 몇 살이야?", pr: "쥬 마뺄 {tname}. 뛰 아 깰 아쥬?" },
+    { who: "B", fr: "J'ai {age}. Et toi ?", ko: "나는 {ageKo}살이야. 너는?", pr: "졔 {agePr}. 에 뚜아?" },
+    { who: "A", fr: "J'ai ___ ans. Tu es d'où ?", ko: "나는 ___살이야. 너는 어디에서 왔어?", pr: "졔 ___ 앙. 뛰 에 두?" },
     { who: "B", fr: "Je suis {nat}.", ko: "나는 한국 사람이야.", pr: "쥬 쒸 {natPr}." },
     { who: "A", fr: "Enchantée !", ko: "만나서 반가워!", pr: "앙샹떼!" },
     { who: "B", fr: "{ench} !", ko: "나도 만나서 반가워!", pr: "앙샹떼!" },
@@ -77,12 +77,12 @@ const LESSON = {
      cue: 선생님이 먼저 하는 말 / mission: 학생이 할 일 / answer: 정답 문장
      통과 여부는 선생님이 버튼으로 결정 */
   quiz: [
-    { emoji: "😊", cue: "Bonjour !", mission: "어떻게 지내는지 물어보세요", answer: "Comment ça va ?", pr: "꼬망 싸 바?" },
-    { emoji: "🙌", cue: "Très bien, merci. Et toi ?", mission: "“나도 그래!”라고 말해 보세요", answer: "Moi aussi.", pr: "무아 오씨." },
+    { emoji: "👋", cue: "Bonjour !", mission: "인사해 보세요", answer: "Bonjour !", pr: "봉주르!" },
+    { emoji: "😊", cue: "Comment ça va ?", mission: "잘 지낸다고 답하고, 너는 어떤지 물어보세요", answer: "Très bien, merci. Et toi ?", pr: "트레 비앙, 메르씨. 에 뚜아?" },
     { emoji: "🏷️", cue: "Comment tu t'appelles ?", mission: "내 이름을 말해 보세요", answer: "Je m'appelle {name}.", pr: "쥬 마뺄 {name}." },
     { emoji: "🎂", cue: "Tu as quel âge ?", mission: "내 나이를 말해 보세요", answer: "J'ai {age}.", pr: "졔 {agePr}." },
     { emoji: "🇰🇷", cue: "Tu es d'où ?", mission: "한국 사람이라고 말해 보세요", answer: "Je suis {nat}.", pr: "쥬 쒸 {natPr}." },
     { emoji: "🤝", cue: "Enchantée !", mission: "나도 반갑다고 말해 보세요", answer: "{ench} !", pr: "앙샹떼!" },
-    { emoji: "👋", cue: "Bonne journée ! Au revoir !", mission: "좋은 하루 보내라고 하며 작별 인사를 해요", answer: "Bonne journée ! Au revoir !", pr: "본 쥬르네! 오 르부아!" },
+    { emoji: "☀️", cue: "Bonne journée ! Au revoir !", mission: "좋은 하루 보내라고 하며 작별 인사를 해요", answer: "Bonne journée ! Au revoir !", pr: "본 쥬르네! 오 르부아!" },
   ],
 };
