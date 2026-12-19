@@ -1,32 +1,35 @@
 /* =========================================================
    Bonjour ! 기초 프랑스어 체험 — 앱 로직 (빌드 도구 없이 동작)
+   선생님 = 프랑스 사람(A) · 학생 = 관광객(B)
    ========================================================= */
 (() => {
   "use strict";
 
   const $ = (sel, el = document) => el.querySelector(sel);
   const app = $("#app");
-  const STORE = "bonjour-fr-v1";
+  const STORE = "bonjour-fr-v2";
+  const L = LESSON;
 
   /* ---------------- 상태 ---------------- */
   const saved = JSON.parse(localStorage.getItem(STORE) || "{}");
+  const DEFAULT_PROFILE = { name: "", age: 12, gender: "m" };
   const state = {
-    profile: Object.assign({ name: "", age: 12, gender: "m" }, saved.profile),
-    stamps: saved.stamps || {},          // { scenarioId: score }
-    scenario: null,
+    profile: Object.assign({}, DEFAULT_PROFILE, saved.profile),
+    teacher: saved.teacher || "",        // '새 학생'을 눌러도 유지
     step: 0,                             // 0 어휘 · 1 문장 · 2 대화 · 3 퀴즈 · 4 결과
     startedAt: null,
+    lastScore: null,
   };
-  const save = () => localStorage.setItem(STORE, JSON.stringify({ profile: state.profile, stamps: state.stamps }));
+  const save = () => localStorage.setItem(STORE, JSON.stringify({ profile: state.profile, teacher: state.teacher }));
 
   const STEPS = [
     { ko: "기본 어휘", fr: "Vocabulaire", time: "약 1분" },
     { ko: "기본 문장", fr: "Phrases", time: "약 1분" },
     { ko: "역할 대화", fr: "Dialogue", time: "약 2분" },
-    { ko: "퀴즈 타임", fr: "Quiz", time: "약 1분" },
+    { ko: "말하기 퀴즈", fr: "Quiz oral", time: "약 1분" },
   ];
 
-  /* ---------------- 템플릿 치환 (자기소개 개인화) ---------------- */
+  /* ---------------- 템플릿 치환 (개인화) ---------------- */
   function tpl(s) {
     if (typeof s !== "string") return s;
     const p = state.profile;
@@ -40,6 +43,7 @@
       nat: f ? "coréenne" : "coréen",
       natPr: f ? "꼬레엔" : "꼬레앙",
       ench: f ? "Enchantée" : "Enchanté",
+      tname: state.teacher.trim() || "___",
     };
     return s.replace(/\{(\w+)\}/g, (m, k) => (k in map ? map[k] : m));
   }
@@ -64,8 +68,8 @@
   function stopSpeech() { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
   function speak(text, rate = 0.9, btn) {
     if (!("speechSynthesis" in window)) { toast("이 브라우저는 음성 듣기를 지원하지 않아요 🙏"); return; }
-    const clean = tpl(text).replace(/…/g, " ").replace(/\s+/g, " ").trim();
-    speechSynthesis.cancel();
+    const clean = tpl(text).replace(/…|_+/g, " ").replace(/\s+/g, " ").trim();
+    stopSpeech();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = "fr-FR";
     if (frVoice) u.voice = frVoice;
@@ -77,7 +81,7 @@
     speechSynthesis.speak(u);
   }
 
-  /* ---------------- 음성 인식 (지원 브라우저만) ---------------- */
+  /* ---------------- 음성 인식 (지원 브라우저만, 문장 연습용) ---------------- */
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   const norm = (s) =>
     tpl(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -130,7 +134,6 @@
   function renderHome() {
     stopTimer();
     stopSpeech();
-    state.scenario = null;
     const p = state.profile;
     const ageOpts = Object.keys(AGES).map((a) => `<option value="${a}" ${+a === +p.age ? "selected" : ""}>${a}살</option>`).join("");
 
@@ -139,58 +142,54 @@
         <div class="hero">
           <span class="eyebrow">Voyage en France</span>
           <h1>Bonjour <em>!</em></h1>
-          <p>프랑스로 여행을 떠나 볼까요? 상황을 하나 골라<br>
-             <b>어휘 → 문장 → 역할 대화 → 퀴즈</b> 순서로 5분 동안 프랑스어를 체험해요.</p>
+          <p>프랑스에 여행 온 <b>관광객</b>이 되어 프랑스 사람과 인사해 볼까요?<br>
+             <b>어휘 → 문장 → 역할 대화 → 말하기 퀴즈</b> 순서로 5분 동안 체험해요.</p>
         </div>
 
         <form class="profile" id="profile" autocomplete="off" onsubmit="return false">
-          <label>이름 <input id="pName" maxlength="14" placeholder="예) Minjun" value="${esc(p.name)}" /></label>
+          <label>학생 이름 <input id="pName" maxlength="14" placeholder="예) Minjun" value="${esc(p.name)}" /></label>
           <label>나이 <select id="pAge">${ageOpts}</select></label>
           <div class="seg" role="group" aria-label="성별 (프랑스어 형태가 달라져요)">
-            <button type="button" data-g="m" class="${p.gender === "m" ? "on" : ""}">남 · il</button>
-            <button type="button" data-g="f" class="${p.gender === "f" ? "on" : ""}">여 · elle</button>
+            <button type="button" data-g="m" class="${p.gender === "m" ? "on" : ""}">남 · coréen</button>
+            <button type="button" data-g="f" class="${p.gender === "f" ? "on" : ""}">여 · coréenne</button>
           </div>
         </form>
 
         <div class="ornament">✦</div>
 
-        <div class="cards">
-          ${SCENARIOS.map((s, i) => `
-            <button class="card" data-id="${s.id}" data-color="${s.color}">
-              <span class="card-num">N° ${i + 1}</span>
-              <span class="card-emoji" aria-hidden="true">${s.emoji}</span>
-              <span class="card-fr">${s.titleFr}</span>
-              <span class="card-ko">${s.titleKo}</span>
-              <span class="card-desc">${s.desc}</span>
-              <span class="card-go"><span>어휘 · 문장 · 대화 · 퀴즈</span><b>Commencer →</b></span>
-              ${state.stamps[s.id] != null ? `<span class="stamp-mini">Validé ✓</span>` : ""}
-            </button>`).join("")}
-        </div>
+        <button class="card hero-card" id="start" data-color="blue">
+          <span class="card-num">Leçon</span>
+          <span class="card-emoji" aria-hidden="true">${L.emoji}</span>
+          <span class="card-fr">${L.titleFr}</span>
+          <span class="card-ko">${L.titleKo}</span>
+          <span class="card-desc">${L.desc}</span>
+          <span class="roles-line">
+            <span class="role-chip A"><i>A</i>${esc(L.roles.A)}</span>
+            <span class="role-chip B"><i>B</i>${esc(L.roles.B)}</span>
+          </span>
+          <span class="card-go"><span>어휘 · 문장 · 대화 · 말하기 퀴즈</span><b>Commencer →</b></span>
+        </button>
 
-        <div class="passport">
-          <h3>Mon passeport · 나의 여권 도장</h3>
-          <div class="passport-row">
-            ${SCENARIOS.map((s) => `<div class="pstamp ${state.stamps[s.id] != null ? "on" : ""}" title="${s.titleKo}"><span>${s.emoji}</span></div>`).join("")}
-          </div>
+        <div class="teacher-set">
+          <label>선생님 이름 (대화에 표시) <input id="tName" maxlength="14" placeholder="비워 두면 ___" value="${esc(state.teacher)}" /></label>
         </div>
       </section>`;
 
-    const nameEl = $("#pName");
-    nameEl.addEventListener("input", () => { state.profile.name = nameEl.value; save(); });
+    $("#pName").addEventListener("input", (e) => { state.profile.name = e.target.value; save(); });
+    $("#tName").addEventListener("input", (e) => { state.teacher = e.target.value; save(); });
     $("#pAge").addEventListener("change", (e) => { state.profile.age = +e.target.value; save(); });
     app.querySelectorAll(".seg button").forEach((b) =>
       b.addEventListener("click", () => {
         state.profile.gender = b.dataset.g; save();
         app.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
       }));
-    app.querySelectorAll(".card").forEach((c) => c.addEventListener("click", () => openScenario(c.dataset.id)));
+    $("#start").addEventListener("click", startLesson);
   }
 
   /* =========================================================
-     상황 화면 공통
+     수업 화면 공통
      ========================================================= */
-  function openScenario(id) {
-    state.scenario = SCENARIOS.find((s) => s.id === id);
+  function startLesson() {
     state.step = 0;
     startTimer();
     renderScene();
@@ -205,27 +204,25 @@
   }
 
   function renderScene() {
-    const s = state.scenario;
-    const head = `
-      <div class="scene-head">
-        <button class="back" id="backHome" aria-label="상황 선택으로">←</button>
-        <span class="scene-emoji" aria-hidden="true">${s.emoji}</span>
-        <div class="scene-title"><span class="fr">${s.titleFr}</span><span class="ko">${s.titleKo}</span></div>
-      </div>
-      <nav class="stepper" aria-label="진행 단계">
-        ${STEPS.map((st, i) => `
-          <button class="step ${i === state.step ? "active" : ""} ${i < state.step ? "done" : ""}" data-step="${i}">
-            <span class="n">${i < state.step ? "✓" : i + 1}</span>
-            <span class="l"><b>${st.ko}</b><small>${st.fr} · ${st.time}</small></span>
-          </button>`).join("")}
-      </nav>
-      <section class="panel view" id="panel"></section>`;
-    app.innerHTML = `<div>${head}</div>`;
+    app.innerHTML = `
+      <div>
+        <div class="scene-head">
+          <button class="back-btn" id="backHome" aria-label="처음 화면으로">←</button>
+          <span class="scene-emoji" aria-hidden="true">${L.emoji}</span>
+          <div class="scene-title"><span class="fr">${L.titleFr}</span><span class="ko">${L.titleKo}</span></div>
+        </div>
+        <nav class="stepper" aria-label="진행 단계">
+          ${STEPS.map((st, i) => `
+            <button class="step ${i === state.step ? "active" : ""} ${i < state.step ? "done" : ""}" data-step="${i}">
+              <span class="n">${i < state.step ? "✓" : i + 1}</span>
+              <span class="l"><b>${st.ko}</b><small>${st.fr} · ${st.time}</small></span>
+            </button>`).join("")}
+        </nav>
+        <section class="panel view" id="panel"></section>
+      </div>`;
     $("#backHome").onclick = renderHome;
     app.querySelectorAll(".step").forEach((b) => (b.onclick = () => goStep(+b.dataset.step)));
-
-    const panel = $("#panel");
-    [renderVocab, renderSentences, renderDialogue, renderQuiz, renderResult][state.step](panel, s);
+    [renderVocab, renderSentences, renderDialogue, renderQuiz, renderResult][state.step]($("#panel"));
   }
 
   const navHTML = (prevLabel, nextLabel, nextClass = "") => `
@@ -235,14 +232,14 @@
     </div>`;
 
   /* ---------------- 1. 기본 어휘 ---------------- */
-  function renderVocab(panel, s) {
+  function renderVocab(panel) {
     panel.innerHTML = `
       <div class="panel-head">
         <h2>Vocabulaire <small>기본 어휘</small></h2>
         <span class="hint">카드를 눌러 뒤집고, 소리를 들으며 따라 말해 보세요 🔊</span>
       </div>
       <div class="vocab">
-        ${s.vocab.map((v, i) => `
+        ${L.vocab.map((v, i) => `
           <div class="flip" role="button" tabindex="0" data-i="${i}" aria-label="${T(v.fr)}">
             <div class="flip-in">
               <div class="face front"><span class="em">${v.emoji}</span><span class="w">${T(v.fr)}</span><span class="tap">TOUCHER · 눌러 보기</span></div>
@@ -255,7 +252,7 @@
       const flip = () => {
         f.classList.toggle("on");
         f.classList.add("seen");
-        speak(s.vocab[+f.dataset.i].fr, 0.85);
+        speak(L.vocab[+f.dataset.i].fr, 0.85);
       };
       f.addEventListener("click", flip);
       f.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); } });
@@ -264,12 +261,13 @@
   }
 
   /* ---------------- 2. 기본 문장 ---------------- */
-  function renderSentences(panel, s) {
+  function renderSentences(panel) {
     let idx = 0;
+    const list = L.sentences;
     const seen = new Set([0]);
     panel.innerHTML = `
       <div class="panel-head">
-        <h2>Phrases <small>기본 문장</small></h2>
+        <h2>Phrases <small>관광객이 말할 문장</small></h2>
         <span class="hint">듣고 → 천천히 듣고 → 큰 소리로 따라 말해요</span>
       </div>
       <div class="sentence-stage">
@@ -283,9 +281,9 @@
       ${navHTML("기본 어휘", "역할 대화로")}`;
 
     function draw() {
-      const x = s.sentences[idx];
+      const x = list[idx];
       $("#sc").innerHTML = `
-        <span class="count">${idx + 1} / ${s.sentences.length}</span>
+        <span class="count">${idx + 1} / ${list.length}</span>
         <div class="fr">${T(x.fr)}</div>
         <div class="pr">[${T(x.pr)}]</div>
         <div class="ko">${T(x.ko)}</div>
@@ -295,20 +293,20 @@
           ${SR ? `<button class="pill mic" id="mic">🎤 말해 보기</button>` : ""}
         </div>
         <div class="heard" id="heard"></div>`;
-      $("#dots").innerHTML = s.sentences.map((_, i) =>
+      $("#dots").innerHTML = list.map((_, i) =>
         `<button class="${i === idx ? "on" : ""} ${seen.has(i) ? "seen" : ""}" data-i="${i}" aria-label="${i + 1}번 문장"></button>`).join("");
       $("#dots").querySelectorAll("button").forEach((b) => (b.onclick = () => go(+b.dataset.i)));
       $("#play").onclick = (e) => speak(x.fr, 0.9, e.currentTarget);
       $("#slow").onclick = (e) => speak(x.fr, 0.55, e.currentTarget);
       if (SR) $("#mic").onclick = (e) => listen(x.fr, e.currentTarget);
       $("#sPrev").disabled = idx === 0;
-      $("#sNext").disabled = idx === s.sentences.length - 1;
+      $("#sNext").disabled = idx === list.length - 1;
     }
     function go(i) {
-      idx = Math.max(0, Math.min(s.sentences.length - 1, i));
+      idx = Math.max(0, Math.min(list.length - 1, i));
       seen.add(idx);
       draw();
-      speak(s.sentences[idx].fr, 0.9);
+      speak(list[idx].fr, 0.9);
     }
     $("#sPrev").onclick = () => go(idx - 1);
     $("#sNext").onclick = () => go(idx + 1);
@@ -347,37 +345,16 @@
     try { rec.start(); } catch (_) { rec = null; }
   }
 
-  /* ---------------- 3. 역할 대화 ---------------- */
-  function renderDialogue(panel, s) {
-    panel.innerHTML = `
-      <div class="panel-head">
-        <h2>Dialogue <small>A · B 역할 대화</small></h2>
-        <span class="hint">학생이 맡을 역할을 골라 주세요. 선생님이 다른 역할을 맡아요!</span>
-      </div>
-      <div class="role-pick">
-        ${["A", "B"].map((r) => `
-          <button class="role ${r}" data-r="${r}">
-            <span class="badge">${r}</span>
-            <b>${esc(s.roles[r])}</b>
-            <small>${s.dialogue.filter((l) => l.who === r).length}개 대사</small>
-          </button>`).join("")}
-      </div>
-      ${navHTML("기본 문장", "")}`;
-    panel.querySelectorAll(".role").forEach((b) => (b.onclick = () => runDialogue(panel, s, b.dataset.r)));
-    $("#prev").onclick = () => goStep(1);
-  }
-
-  function runDialogue(panel, s, me) {
+  /* ---------------- 3. 역할 대화 (학생 = 관광객 B 고정) ---------------- */
+  function renderDialogue(panel) {
+    const ME = "B";
     let shown = 0;
-    const opts = { ko: true, pr: true };
-    const other = me === "A" ? "B" : "A";
     panel.innerHTML = `
       <div class="panel-head">
-        <h2>Dialogue <small>나는 <b style="color:var(${me === "A" ? "--bleu" : "--rouge"})">${me}</b> · ${esc(s.roles[me])}</small></h2>
+        <h2>Dialogue <small>A 프랑스 사람(선생님) · <b style="color:var(--rouge)">B 관광객(나)</b></small></h2>
         <div class="chat-tools">
           <button class="toggle on" id="tKo">한국어 뜻</button>
           <button class="toggle on" id="tPr">한글 발음</button>
-          <button class="toggle" id="swap">⇄ 역할 바꾸기</button>
           <button class="toggle" id="restart">↺ 처음부터</button>
         </div>
       </div>
@@ -390,15 +367,15 @@
     const chat = $("#chat");
 
     function addLine() {
-      const l = s.dialogue[shown];
-      const isMe = l.who === me;
+      const l = L.dialogue[shown];
+      const isMe = l.who === ME;
       const div = document.createElement("div");
       div.className = `line ${l.who} ${isMe ? "me" : ""}`;
       div.innerHTML = `
         <div class="avatar">${l.who}</div>
         <div class="bubble">
           <button class="icon-btn say" aria-label="듣기">🔊</button>
-          <div class="who">${isMe ? `<span class="me-tag">내 차례!</span>` : ""}<span>${esc(s.roles[l.who])}</span></div>
+          <div class="who">${isMe ? `<span class="me-tag">내 차례!</span>` : ""}<span>${esc(L.roles[l.who])}</span></div>
           <div class="fr">${T(l.fr)}</div>
           <div class="pr">[${T(l.pr)}]</div>
           <div class="ko">${T(l.ko)}</div>
@@ -406,209 +383,151 @@
       $(".say", div).onclick = (e) => speak(l.fr, 0.85, e.currentTarget);
       chat.appendChild(div);
       shown++;
-      // 상대 역할의 대사는 자동으로 읽어 주고, 내 대사는 학생이 직접 말하도록 둠
-      if (!isMe) speak(l.fr, 0.88);
       updateBanner();
       div.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
     function updateBanner() {
-      const next = s.dialogue[shown];
+      const next = L.dialogue[shown];
+      const last = L.dialogue[shown - 1];
       const b = $("#banner"), n = $("#next");
       if (!next) {
         b.innerHTML = "Bravo ! 대화를 끝까지 해냈어요 👏";
-        n.innerHTML = "퀴즈 타임! →";
+        n.innerHTML = "말하기 퀴즈 →";
         n.classList.add("red");
         return;
       }
-      const last = s.dialogue[shown - 1];
-      b.innerHTML = last && last.who === me
-        ? `큰 소리로 말했나요? 이제 <b>${other}</b>의 차례예요`
-        : last ? `이제 <b>내 차례!</b> 위 대사를 큰 소리로 말해 보세요 🎤` : "";
+      b.innerHTML = last.who === ME
+        ? `큰 소리로 말했나요? 이제 <b>선생님</b>의 차례예요`
+        : `선생님 말을 잘 들었나요? 다음은 <b>내 차례!</b> 🎤`;
       n.innerHTML = "다음 대사 ↓";
       n.classList.remove("red");
     }
-    $("#next").onclick = () => (shown < s.dialogue.length ? addLine() : goStep(3));
+    $("#next").onclick = () => (shown < L.dialogue.length ? addLine() : goStep(3));
     $("#prev").onclick = () => goStep(1);
-    $("#tKo").onclick = (e) => { opts.ko = !opts.ko; e.currentTarget.classList.toggle("on", opts.ko); chat.classList.toggle("hide-ko", !opts.ko); };
-    $("#tPr").onclick = (e) => { opts.pr = !opts.pr; e.currentTarget.classList.toggle("on", opts.pr); chat.classList.toggle("hide-pr", !opts.pr); };
-    $("#swap").onclick = () => runDialogue(panel, s, other);
-    $("#restart").onclick = () => runDialogue(panel, s, me);
+    $("#tKo").onclick = (e) => { const on = e.currentTarget.classList.toggle("on"); chat.classList.toggle("hide-ko", !on); };
+    $("#tPr").onclick = (e) => { const on = e.currentTarget.classList.toggle("on"); chat.classList.toggle("hide-pr", !on); };
+    $("#restart").onclick = () => renderDialogue(panel);
     addLine();
   }
 
-  /* ---------------- 4. 퀴즈 ---------------- */
-  const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const QTYPE = {
-    meaning: { tag: "MEANING · 뜻 고르기", prompt: "이 표현의 뜻은 무엇일까요?" },
-    listen: { tag: "ÉCOUTE · 듣고 고르기", prompt: "잘 듣고 알맞은 표현을 골라 보세요" },
-    situation: { tag: "SITUATION · 상황 퀴즈", prompt: "" },
-    reverse: { tag: "TRADUCTION · 프랑스어로", prompt: "프랑스어로 무엇일까요?" },
-    build: { tag: "PHRASE · 문장 만들기", prompt: "" },
-  };
-
-  function renderQuiz(panel, s) {
+  /* ---------------- 4. 말하기 퀴즈 (통과는 선생님이 결정) ---------------- */
+  function renderQuiz(panel) {
     let qi = 0, score = 0;
-    const total = s.quiz.length;
+    const total = L.quiz.length;
 
     function draw() {
-      const q = s.quiz[qi];
-      const meta = QTYPE[q.type];
-      const frOptions = q.type !== "meaning";
-      let body = "";
-      if (q.type === "meaning") body = `<div class="qword">${T(q.q)}</div>`;
-      if (q.type === "reverse") body = `<div class="qword ko">${T(q.q)}</div>`;
-      if (q.type === "situation") body = `<div class="qword ko">${T(q.q)}</div>`;
-      if (q.type === "listen") body = `<button class="listen-big" id="qListen" aria-label="다시 듣기">🔊</button>`;
-      if (q.type === "build") body = `<div class="qprompt" style="margin-bottom:14px">${T(q.q)}</div>`;
-
+      const q = L.quiz[qi];
       panel.innerHTML = `
-        <div class="panel-head"><h2>Quiz <small>퀴즈 타임!</small></h2><span class="hint">점수: <b style="color:var(--rouge)">${score}</b> / ${total}</span></div>
+        <div class="panel-head"><h2>Quiz oral <small>말하기 퀴즈</small></h2><span class="hint">통과: <b style="color:var(--rouge)">${score}</b> / ${total}</span></div>
         <div class="quiz-top"><div class="bar"><i style="width:${(qi / total) * 100}%"></i></div><span class="qnum">Question ${qi + 1} / ${total}</span></div>
-        <div style="text-align:center">
-          <span class="qtype">${meta.tag}</span>
-          ${meta.prompt ? `<div class="qprompt">${meta.prompt}</div>` : ""}
-          ${body}
+
+        <div class="oral">
+          <div class="cue">
+            <span class="cue-who"><i>A</i> 선생님이 말해요</span>
+            <span class="cue-fr">${T(q.cue)}</span>
+          </div>
+          <div class="mission">
+            <span class="mission-emoji" aria-hidden="true">${q.emoji}</span>
+            <span class="mission-label">🎤 프랑스어로 말해 보세요!</span>
+            <span class="mission-ko">${T(q.mission)}</span>
+          </div>
+
+          <div class="answer-box" id="ans" hidden>
+            <div class="fr">${T(q.answer)}</div>
+            <div class="pr">[${T(q.pr)}]</div>
+          </div>
+
+          <div class="controls">
+            <button class="pill" id="hint">💡 정답 보기</button>
+            <button class="pill" id="hear">🔊 정답 듣기</button>
+          </div>
         </div>
-        ${q.type === "build" ? buildHTML(q) : `
-          <div class="options">
-            ${shuffle(q.options).map((o, i) => `<button class="opt ${frOptions ? "frtxt" : ""}" data-v="${esc(o)}"><span class="k">${"ABCD"[i]}</span><span>${T(o)}</span></button>`).join("")}
-          </div>`}
+
+        <div class="judge">
+          <span class="judge-label">선생님 판정</span>
+          <div class="judge-btns">
+            <button class="btn line" id="retry">🔁 다시 한 번</button>
+            <button class="btn line" id="skip">넘어가기</button>
+            <button class="btn red" id="pass">⭕ 통과!</button>
+          </div>
+        </div>
         <div class="feedback" id="fb"></div>
-        <div class="nav"><button class="btn line" id="prev">← 역할 대화</button><button class="btn" id="next" hidden>${qi < total - 1 ? "다음 문제" : "결과 보기"} →</button></div>`;
+        <div class="nav"><button class="btn line" id="prev">← 역할 대화</button><span></span></div>`;
 
       $("#prev").onclick = () => goStep(2);
-      $("#next").onclick = () => { if (qi < total - 1) { qi++; draw(); } else { finish(); } };
-
-      if (q.type === "listen") {
-        $("#qListen").onclick = () => speak(q.q, 0.85);
-        setTimeout(() => speak(q.q, 0.85), 350);
-      }
-      if (q.type === "build") return wireBuild(q);
-
-      panel.querySelectorAll(".opt").forEach((b) =>
-        b.addEventListener("click", () => {
-          const ok = b.dataset.v === q.answer;
-          panel.querySelectorAll(".opt").forEach((x) => {
-            x.disabled = true;
-            if (x.dataset.v === q.answer) x.classList.add("ok");
-          });
-          if (!ok) b.classList.add("no");
-          answered(ok, q.answer, q.type === "meaning" ? q.q : q.answer);
-        }));
-    }
-
-    function buildHTML(q) {
-      const tiles = shuffle(q.answer.map((w, i) => ({ w, i })));
-      return `
-        <div class="build-answer" id="ba"></div>
-        <div class="tiles" id="tiles">${tiles.map((t) => `<button class="tile" data-i="${t.i}">${esc(t.w)}</button>`).join("")}</div>
-        <div class="controls"><button class="pill" id="bReset">↺ 다시</button><button class="btn red" id="bCheck" disabled>확인하기</button></div>`;
-    }
-    function wireBuild(q) {
-      const ba = $("#ba"), picked = [];
-      const refresh = () => ($("#bCheck").disabled = picked.length !== q.answer.length);
-      panel.querySelectorAll("#tiles .tile").forEach((t) =>
-        t.addEventListener("click", () => {
-          if (t.classList.contains("used") || ba.dataset.done) return;
-          t.classList.add("used");
-          picked.push(t);
-          const c = document.createElement("button");
-          c.className = "tile";
-          c.textContent = t.textContent;
-          c.onclick = () => {
-            if (ba.dataset.done) return;
-            const k = picked.indexOf(t);
-            picked.splice(k, 1);
-            t.classList.remove("used");
-            c.remove();
-            refresh();
-          };
-          ba.appendChild(c);
-          speak(t.textContent, 0.9);
-          refresh();
-        }));
-      $("#bReset").onclick = () => {
-        if (ba.dataset.done) return;
-        picked.length = 0;
-        ba.innerHTML = "";
-        panel.querySelectorAll("#tiles .tile").forEach((t) => t.classList.remove("used"));
-        refresh();
+      $("#hint").onclick = () => { $("#ans").hidden = !$("#ans").hidden; };
+      $("#hear").onclick = (e) => { $("#ans").hidden = false; speak(q.answer, 0.85, e.currentTarget); };
+      $("#retry").onclick = () => {
+        $("#ans").hidden = true;
+        const fb = $("#fb");
+        fb.className = "feedback no";
+        fb.textContent = "괜찮아요! 한 번 더 말해 볼까요? 💪";
       };
-      $("#bCheck").onclick = () => {
-        const ok = picked.map((t) => t.textContent).join(" ") === q.answer.join(" ");
-        ba.dataset.done = "1";
-        ba.classList.add(ok ? "ok" : "no");
-        $("#bCheck").disabled = true;
-        const full = q.answer.join(" ").replace(/ ([!?])/g, "\u00a0$1");
-        answered(ok, full, full);
-      };
+      $("#pass").onclick = () => decide(true);
+      $("#skip").onclick = () => decide(false);
     }
 
-    function answered(ok, show, say) {
+    function decide(ok) {
       if (ok) score++;
+      panel.querySelectorAll(".judge button").forEach((b) => (b.disabled = true));
+      $("#ans").hidden = false;
       const fb = $("#fb");
-      fb.className = `feedback ${ok ? "ok" : "no"}`;
-      fb.innerHTML = ok
-        ? ["Très bien ! 정답이에요 🎉", "Bravo ! 맞았어요 👏", "Parfait ! 훌륭해요 ✨"][Math.floor(Math.random() * 3)]
-        : `아쉬워요! 정답은 <span class="fr">${T(show)}</span>`;
-      panel.querySelector(".panel-head .hint").innerHTML = `점수: <b style="color:var(--rouge)">${score}</b> / ${total}`;
-      speak(say, 0.88);
-      $("#next").hidden = false;
-      $("#next").focus({ preventScroll: true });
-    }
-
-    function finish() {
-      state.lastScore = { score, total };
-      state.stamps[s.id] = Math.max(state.stamps[s.id] || 0, score);
-      save();
-      goStep(4);
+      fb.className = `feedback ${ok ? "ok" : ""}`;
+      fb.innerHTML = ok ? ["Très bien ! 🎉", "Bravo ! 👏", "Parfait ! ✨", "Super ! 🌟"][Math.floor(Math.random() * 4)] : "다음 문제로 가요 →";
+      if (ok) confetti(50);
+      setTimeout(() => {
+        if (qi < total - 1) { qi++; draw(); }
+        else { state.lastScore = { score, total }; goStep(4); }
+      }, ok ? 1100 : 700);
     }
 
     draw();
   }
 
   /* ---------------- 결과 ---------------- */
-  function renderResult(panel, s) {
+  function renderResult(panel) {
     stopTimer(false);
-    const { score = 0, total = s.quiz.length } = state.lastScore || {};
+    const { score = 0, total = L.quiz.length } = state.lastScore || {};
     const title = score === total ? "Parfait !" : score >= total - 2 ? "Bravo !" : "Bien joué !";
     const sec = state.startedAt ? Math.floor((Date.now() - state.startedAt) / 1000) : 0;
-    const all = SCENARIOS.every((x) => state.stamps[x.id] != null);
+    const name = state.profile.name.trim();
     panel.innerHTML = `
       <div class="result">
-        <div class="big-stamp"><span class="e">${s.emoji}</span><span class="t">${title}</span><span class="s">VALIDÉ · ${new Date().getFullYear()}</span></div>
-        <h2>Félicitations${state.profile.name.trim() ? ", " + esc(state.profile.name.trim()) : ""} !</h2>
-        <p class="score">퀴즈 점수 <b>${score}</b> / ${total} · 체험 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초</p>
+        <div class="big-stamp"><span class="e">${L.emoji}</span><span class="t">${title}</span><span class="s">VALIDÉ · ${new Date().getFullYear()}</span></div>
+        <h2>Félicitations${name ? ", " + esc(name) : ""} !</h2>
+        <p class="score">말하기 퀴즈 통과 <b>${score}</b> / ${total} · 체험 시간 ${Math.floor(sec / 60)}분 ${sec % 60}초</p>
         <p class="hint">오늘 배운 표현</p>
-        <div class="learned">${s.vocab.map((v) => `<span>${T(v.fr)}</span>`).join("")}</div>
-        ${all ? `<p style="margin-top:22px;font-family:var(--serif);font-size:1.3rem;color:var(--rouge)"><i>Incroyable !</i> 네 가지 여권 도장을 모두 모았어요! 🇫🇷</p>` : ""}
+        <div class="learned">${L.vocab.map((v) => `<span>${T(v.fr)}</span>`).join("")}</div>
         <div class="actions">
           <button class="btn line" id="again">↺ 다시 하기</button>
-          <button class="btn" id="home">다른 상황 고르기 →</button>
+          <button class="btn" id="home">처음 화면으로 →</button>
         </div>
       </div>`;
-    $("#again").onclick = () => openScenario(s.id);
+    $("#again").onclick = startLesson;
     $("#home").onclick = renderHome;
-    confetti();
+    confetti(160);
     speak(title.replace("!", "") + " Félicitations !", 0.9);
   }
 
   /* ---------------- 꽃가루 (파랑·하양·빨강) ---------------- */
-  function confetti() {
+  let confettiRun = 0;
+  function confetti(count) {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const run = ++confettiRun;
     const c = $("#confetti"), ctx = c.getContext("2d");
     const dpr = window.devicePixelRatio || 1;
     c.width = innerWidth * dpr; c.height = innerHeight * dpr;
-    ctx.scale(dpr, dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const colors = ["#002654", "#ffffff", "#ce1126", "#b08d57"];
-    const ps = Array.from({ length: 160 }, () => ({
-      x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .35,
+    const ps = Array.from({ length: count }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 200, y: innerHeight * .4,
       vx: (Math.random() - .5) * 14, vy: -Math.random() * 14 - 4,
       w: 6 + Math.random() * 6, h: 8 + Math.random() * 8, r: Math.random() * 6, vr: (Math.random() - .5) * .3,
       c: colors[Math.floor(Math.random() * colors.length)],
     }));
     let frame = 0;
     (function loop() {
+      if (run !== confettiRun) return;   // 새 꽃가루가 시작되면 이전 것은 중단
       ctx.clearRect(0, 0, innerWidth, innerHeight);
       ps.forEach((p) => {
         p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
@@ -625,18 +544,17 @@
   /* ---------------- 헤더 버튼 ---------------- */
   $("#homeBtn").onclick = renderHome;
   $("#newStudentBtn").onclick = () => {
-    if (!confirm("다음 학생을 위해 이름·도장 기록을 초기화할까요?")) return;
-    state.profile = { name: "", age: 12, gender: "m" };
-    state.stamps = {};
+    if (!confirm("다음 학생을 위해 학생 이름·나이를 초기화할까요?")) return;
+    state.profile = Object.assign({}, DEFAULT_PROFILE);
+    state.lastScore = null;
     save();
     renderHome();
     toast("새 학생을 맞이할 준비 완료! Bienvenue 🇫🇷");
   };
 
   // 첫 음성 재생을 위한 iOS 워밍업 (사용자 첫 터치 시)
-  document.addEventListener("pointerdown", function warm() {
-    if ("speechSynthesis" in window) { const u = new SpeechSynthesisUtterance(""); speechSynthesis.speak(u); }
-    document.removeEventListener("pointerdown", warm);
+  document.addEventListener("pointerdown", () => {
+    if ("speechSynthesis" in window) speechSynthesis.speak(new SpeechSynthesisUtterance(""));
   }, { once: true });
 
   renderHome();
