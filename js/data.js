@@ -2,7 +2,6 @@
    Bonjour ! 기초 프랑스어 체험 — 자기소개 학습 데이터
    - fr: 프랑스어 / ko: 한국어 뜻 / pr: 한글 발음 도우미
    - {name} {age} {agePr} {ageKo} {nat} {natPr} {ench}: 학생 프로필로 바뀜
-   - {tname}: 선생님 이름 (비워 두면 ___ 로 표시)
    - 대화의 who: "A" = 프랑스 사람(선생님), "B" = 관광객(학생)
    ========================================================= */
 
@@ -63,9 +62,9 @@ const LESSON = {
     { who: "B", fr: "Très bien, merci. Et toi ?", ko: "아주 잘 지내, 고마워. 너는?", pr: "트레 비앙, 메르씨. 에 뚜아?" },
     { who: "A", fr: "Moi aussi. Comment tu t'appelles ?", ko: "나도 잘 지내. 너는 이름이 뭐야?", pr: "무아 오씨. 꼬망 뛰 따뺄?" },
     { who: "B", fr: "Je m'appelle {name}.", ko: "내 이름은 {name}(이)야.", pr: "쥬 마뺄 {name}." },
-    { who: "A", fr: "Je m'appelle {tname}. Tu as quel âge ?", ko: "내 이름은 {tname}(이)야. 너는 몇 살이야?", pr: "쥬 마뺄 {tname}. 뛰 아 깰 아쥬?" },
+    { who: "A", fr: "Je m'appelle SaeNal. Tu as quel âge ?", ko: "내 이름은 새날이야. 너는 몇 살이야?", pr: "쥬 마뺄 새날. 뛰 아 깰 아쥬?" },
     { who: "B", fr: "J'ai {age}. Et toi ?", ko: "나는 {ageKo}살이야. 너는?", pr: "졔 {agePr}. 에 뚜아?" },
-    { who: "A", fr: "J'ai ___ ans. Tu es d'où ?", ko: "나는 ___살이야. 너는 어디에서 왔어?", pr: "졔 ___ 앙. 뛰 에 두?" },
+    { who: "A", fr: "J'ai trente-quatre ans. Tu es d'où ?", ko: "나는 34살이야. 너는 어디에서 왔어?", pr: "졔 트랑뜨 까트랑. 뛰 에 두?" },
     { who: "B", fr: "Je suis {nat}.", ko: "나는 한국 사람이야.", pr: "쥬 쒸 {natPr}." },
     { who: "A", fr: "Enchantée !", ko: "만나서 반가워!", pr: "앙샹떼!" },
     { who: "B", fr: "{ench} !", ko: "나도 만나서 반가워!", pr: "앙샹떼!" },

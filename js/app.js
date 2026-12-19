@@ -43,7 +43,6 @@
       nat: f ? "coréenne" : "coréen",
       natPr: f ? "꼬레엔" : "꼬레앙",
       ench: f ? "Enchantée" : "Enchanté",
-      tname: state.teacher.trim() || "___",
     };
     return s.replace(/\{(\w+)\}/g, (m, k) => (k in map ? map[k] : m));
   }
@@ -170,13 +169,9 @@
           <span class="card-go"><span>어휘 · 문장 · 대화 · 말하기 퀴즈</span><b>Commencer →</b></span>
         </button>
 
-        <div class="teacher-set">
-          <label>선생님 이름 (대화에 표시) <input id="tName" maxlength="14" placeholder="비워 두면 ___" value="${esc(state.teacher)}" /></label>
-        </div>
       </section>`;
 
     $("#pName").addEventListener("input", (e) => { state.profile.name = e.target.value; save(); });
-    $("#tName").addEventListener("input", (e) => { state.teacher = e.target.value; save(); });
     $("#pAge").addEventListener("change", (e) => { state.profile.age = +e.target.value; save(); });
     app.querySelectorAll(".seg button").forEach((b) =>
       b.addEventListener("click", () => {
